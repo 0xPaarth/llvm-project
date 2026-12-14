@@ -7483,12 +7483,14 @@ bool X86TTIImpl::isLegalMaskedExpandLoad(Type *DataTy, Align Alignment) const {
   if (ScalarTy->isHalfTy() || ScalarTy->isBFloatTy())
     return ST->hasVBMI2();
 
-  if (!ScalarTy->isIntegerTy())
+  if (!ScalarTy->isIntegerTy() && !ScalarTy->isPointerTy())
     return false;
 
-  unsigned IntWidth = ScalarTy->getIntegerBitWidth();
-  return IntWidth == 32 || IntWidth == 64 ||
-         ((IntWidth == 8 || IntWidth == 16) && ST->hasVBMI2());
+  unsigned BitWidth = ScalarTy->isPointerTy()
+                      ? 64
+                      : ScalarTy->getPrimitiveSizeInBits();
+
+  return ((BitWidth == 64) || (BitWidth == 32) || ((BitWidth == 16 || BitWidth == 8 ) && ST->hasVBMI2()));
 }
 
 bool X86TTIImpl::isLegalMaskedCompressStore(Type *DataTy,
